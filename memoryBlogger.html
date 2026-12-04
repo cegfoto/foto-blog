@@ -4,9 +4,81 @@
   <title>Game</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
-  <link href="https://fonts.googleapis.com/css?family=Raleway" rel="stylesheet" type="text/css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    .w3-row-padding {
+      padding: 0 8px;
+    }
+
+    .w3-row-padding::after {
+      content: "";
+      display: table;
+      clear: both;
+    }
+
+    .w3-col {
+      float: left;
+      width: 100%;
+      padding: 0 8px;
+    }
+
+    .w3-margin-bottom {
+      margin-bottom: 16px;
+    }
+
+    .w3-display-container {
+      position: relative;
+    }
+
+    .w3-display-topleft {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .w3-black {
+      color: #fff;
+      background-color: #000;
+    }
+
+    .w3-padding {
+      padding: 8px 16px;
+    }
+
+    .w3-light-grey {
+      color: #000;
+      background-color: #f1f1f1;
+    }
+
+    .w3-padding-64 {
+      padding-top: 64px;
+      padding-bottom: 64px;
+    }
+
+    .w3-center {
+      text-align: center;
+    }
+
+    @media (min-width: 601px) {
+      .w3-col.m6 {
+        width: 50%;
+      }
+    }
+
+    @media (min-width: 993px) {
+      .w3-col.l3 {
+        width: 25%;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -198,7 +270,7 @@
             ]
           );
         }
-      
+
         for (count = 0; count < 8; count++) {
           document.getElementById(memory[count][1]).src = memory[count][0] + '.JPG';
           document.getElementById(memory[count][2]).src = memory[count][0] + '.JPG';
@@ -220,7 +292,7 @@
           document.getElementById(image + "-cover").style.display = 'none';
           document.getElementById(image).style.display = '';
 
-          currentPlay.push([ 
+          currentPlay.push([
             document.getElementById(image).src,
             image
           ]);
