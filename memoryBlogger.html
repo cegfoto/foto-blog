@@ -82,6 +82,10 @@
       z-index: 1;
     }
 
+    #memory-game .memory-game__card[data-open="true"] .memory-game__cover {
+      display: none;
+    }
+
     #memory-game .memory-game__number {
       position: absolute;
       z-index: 2;
@@ -169,6 +173,13 @@
         picture.alt = 'Imagem para memorizar';
         picture.loading = 'eager';
         button.appendChild(picture);
+
+        const cover = document.createElement('img');
+        cover.className = 'memory-game__cover';
+        cover.src = imageBase + '0-0.JPG';
+        cover.alt = '';
+        cover.loading = 'eager';
+        button.appendChild(cover);
 
         const number = document.createElement('span');
         number.className = 'memory-game__number';
