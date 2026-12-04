@@ -1,346 +1,236 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-  <title>Game</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jogo da memória</title>
   <style>
-    * {
+    /* Estilos limitados ao jogo para não interferir no tema do Blogger. */
+    #memory-game {
+      --memory-gap: clamp(6px, 1.5vw, 12px);
+      --memory-card-size: minmax(0, 1fr);
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: clamp(10px, 3vw, 24px);
+      color: #222;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.4;
+    }
+
+    #memory-game *,
+    #memory-game *::before,
+    #memory-game *::after {
       box-sizing: border-box;
     }
 
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-    }
-
-    .w3-row-padding {
-      padding: 0 8px;
-    }
-
-    .w3-row-padding::after {
-      content: "";
-      display: table;
-      clear: both;
-    }
-
-    .w3-col {
-      float: left;
-      width: 100%;
-      padding: 0 8px;
-    }
-
-    .w3-margin-bottom {
-      margin-bottom: 16px;
-    }
-
-    .w3-display-container {
-      position: relative;
-    }
-
-    .real-image,
-    .cover-image {
-      display: block;
-      width: 99%;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-    }
-
-    .w3-display-topleft {
-      position: absolute;
-      top: 0;
-      left: 0;
-    }
-
-    .w3-black {
-      color: #fff;
-      background-color: #000;
-    }
-
-    .w3-padding {
-      padding: 8px 16px;
-    }
-
-    .w3-light-grey {
-      color: #000;
-      background-color: #f1f1f1;
-    }
-
-    .w3-padding-64 {
-      padding-top: 64px;
-      padding-bottom: 64px;
-    }
-
-    .w3-center {
+    #memory-game .memory-game__scoreboard {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 32px;
+      margin: 0 0 16px;
       text-align: center;
     }
 
-    @media (min-width: 601px) {
-      .w3-col.m6 {
-        width: 50%;
-      }
+    #memory-game .memory-game__score {
+      margin: 0;
+      font-size: clamp(16px, 3vw, 20px);
+      font-weight: 700;
     }
 
-    @media (min-width: 993px) {
-      .w3-col.l3 {
-        width: 25%;
+    #memory-game .memory-game__board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--memory-gap);
+      width: 100%;
+    }
+
+    #memory-game .memory-game__card {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 0;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 6px;
+      background: #e6e6e6;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #memory-game .memory-game__card:focus-visible {
+      outline: 3px solid #1769aa;
+      outline-offset: 2px;
+    }
+
+    #memory-game .memory-game__card img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      margin: 0;
+      object-fit: cover;
+    }
+
+    #memory-game .memory-game__cover {
+      z-index: 1;
+    }
+
+    #memory-game .memory-game__number {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      padding: 4px 8px;
+      color: #fff;
+      background: rgb(0 0 0 / 75%);
+      font-size: clamp(12px, 2.5vw, 16px);
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    #memory-game .memory-game__message {
+      min-height: 1.5em;
+      margin: 12px 0 0;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      #memory-game .memory-game__board {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
       }
     }
   </style>
 </head>
 <body>
-
-    <div class="w3-row-padding">
-      <div class="w3-col l3 m6 w3-margin-bottom">
-          Jogadas: <p id="play-counter"></p>
-      </div>
-      <div class="w3-col l3 m6 w3-margin-bottom">
-          Acertos: <p id="hit-counter"></p>
-      </div>        
+  <!-- No Blogger, cole o conteúdo desta página no modo HTML. O jogo é autocontido. -->
+  <div id="memory-game">
+    <div class="memory-game__scoreboard" aria-live="polite">
+      <p class="memory-game__score">Jogadas: <span id="memory-play-count">0</span></p>
+      <p class="memory-game__score">Acertos: <span id="memory-hit-count">0</span>/8</p>
     </div>
+    <div class="memory-game__board" id="memory-board" aria-label="Jogo da memória"></div>
+    <p class="memory-game__message" id="memory-message" aria-live="polite">Memorize as imagens!</p>
+  </div>
 
-    <div class="w3-row-padding">
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">1</div>
-            <img class="real-image" id="1" src="1-1.JPG" style="width:99%; display: none;">
-            <img onclick="showImage(1)" id="1-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">2</div>
-            <img class="real-image"  id="2" src="1-1.JPG"  style="width:99%; display: none;">
-            <img onclick="showImage(2)" id="2-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">3</div>
-            <img class="real-image" id="3" src="1-1.JPG"  style="width:99%; display: none;">
-            <img onclick="showImage(3)" id="3-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">4</div>
-            <img class="real-image" id="4" src="1-1.JPG"  style="width:99%; display: none;">
-            <img onclick="showImage(4)" id="4-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
-    </div>
+  <script>
+    (() => {
+      const game = document.getElementById('memory-game');
+      if (!game) return;
 
-    <div class="w3-row-padding">
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">5</div>
-            <img class="real-image" id="5" src="1-1.JPG"  style="width:99%; display: none;">
-            <img onclick="showImage(5)" id="5-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">6</div>
-            <img class="real-image" id="6" src="1-1.JPG"  style="width:99%; display: none;">
-            <img onclick="showImage(6)" id="6-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">7</div>
-            <img class="real-image" id="7" src="1-1.JPG"  style="width:99%; display: none;">
-            <img onclick="showImage(7)" id="7-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
-        <div class="w3-col l3 m6 w3-margin-bottom">
-          <div class="w3-display-container">
-            <div class="w3-display-topleft w3-black w3-padding">8</div>
-            <img class="real-image" id="8" src="1-1.JPG"  style="width:99%; display: none;">
-            <img onclick="showImage(8)" id="8-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-          </div>
-        </div>
+      const imageBase = 'https://raw.githubusercontent.com/cegfoto/foto-blog/main/';
+      const imageNames = [
+        '1-1.JPG', '1-2.JPG', '1-3.JPG', '1-4.JPG',
+        '2-1.JPG', '2-2.JPG', '2-3.JPG', '2-4.JPG',
+        '3-1.JPG', '3-2.JPG', '3-3.JPG', '3-4.JPG',
+        '4-1.JPG', '4-2.JPG', '4-3.JPG', '4-4.JPG'
+      ];
+      const board = game.querySelector('#memory-board');
+      const playCounter = game.querySelector('#memory-play-count');
+      const hitCounter = game.querySelector('#memory-hit-count');
+      const message = game.querySelector('#memory-message');
+      let firstCard = null;
+      let locked = true;
+      let plays = 0;
+      let hits = 0;
 
-        <div class="w3-row-padding">
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">9</div>
-                <img class="real-image" id="9" src="1-1.JPG"  style="width:99%; display: none;">
-                <img onclick="showImage(9)" id="9-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-            </div>
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">10</div>
-                <img class="real-image" id="10" src="1-1.JPG"  style="width:99%; display: none;">
-                <img onclick="showImage(10)" id="10-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-            </div>
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">11</div>
-                <img class="real-image" id="11" src="1-1.JPG"  style="width:99%; display: none;">
-                <img onclick="showImage(11)" id="11-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-            </div>
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">12</div>
-                <img class="real-image" id="12" src="1-1.JPG"  style="width:99%; display: none;">
-                <img onclick="showImage(12)" id="12-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-        </div>
+      function shuffle(items) {
+        for (let i = items.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [items[i], items[j]] = [items[j], items[i]];
+        }
+        return items;
+      }
 
-        <div class="w3-row-padding">
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">13</div>
-                <img class="real-image" id="13" src="1-1.JPG" style="width:99%; display: none;">
-                <img onclick="showImage(13)" id="13-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-            </div>
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">14</div>
-                <img class="real-image" id="14" src="1-1.JPG"  style="width:99%; display: none;">
-                <img onclick="showImage(14)" id="14-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-            </div>
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">15</div>
-                <img class="real-image" id="15"  src="1-1.JPG"  style="width:99%; display: none;">
-                <img onclick="showImage(15)" id="15-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-            </div>
-            <div class="w3-col l3 m6 w3-margin-bottom">
-              <div class="w3-display-container">
-                <div class="w3-display-topleft w3-black w3-padding">16</div>
-                <img class="real-image" id="16" src="1-1.JPG"  style="width:99%; display: none;">
-                <img onclick="showImage(16)" id="16-cover" class="cover-image" src="0-0.JPG" style="width:99%">
-              </div>
-        </div>
+      // Escolhe oito imagens diferentes e cria duas cartas para cada uma.
+      const pairs = shuffle(imageNames.slice()).slice(0, 8);
+      const deck = shuffle(pairs.flatMap((src, pair) => [
+        { src, pair },
+        { src, pair }
+      ]));
 
-    </div>
-    <footer class="w3-light-grey w3-padding-64 w3-center" id="about">
-    </footer>
+      deck.forEach((card, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'memory-game__card';
+        button.setAttribute('aria-label', `Carta ${index + 1}, ainda fechada`);
+        button.dataset.pair = String(card.pair);
+        button.dataset.open = 'true';
 
-    <script>
-        let indexesAlreadyUsed = [];
-        let count = 0;
-        let currentPlay = [];
-        let hits = 0;
-        let plays = 0;
+        const picture = document.createElement('img');
+        picture.className = 'memory-game__picture';
+        picture.src = imageBase + card.src;
+        picture.alt = 'Imagem para memorizar';
+        picture.loading = 'eager';
+        button.appendChild(picture);
 
-        let notBreak = 0;
-        while (indexesAlreadyUsed.length < 8) {
-          let indexImageOne = Math.floor(Math.random() * (4 - 1 + 1)) + 1;
-          let indiceImagemDois = Math.floor(Math.random() * (4 - 1 + 1)) + 1;
-          let image = indexImageOne + '-' + indiceImagemDois;
+        const number = document.createElement('span');
+        number.className = 'memory-game__number';
+        number.textContent = String(index + 1);
+        button.appendChild(number);
+        board.appendChild(button);
+      });
 
-          if (indexesAlreadyUsed.indexOf(image) == -1) {
-            indexesAlreadyUsed.push(image);
+      function showCard(card) {
+        card.dataset.open = 'true';
+        card.setAttribute('aria-label', `Carta ${Number(card.querySelector('.memory-game__number').textContent)}, aberta`);
+      }
+
+      function hideCard(card) {
+        card.dataset.open = 'false';
+        card.setAttribute('aria-label', `Carta ${Number(card.querySelector('.memory-game__number').textContent)}, fechada`);
+      }
+
+      function cardClick(event) {
+        const card = event.target.closest('.memory-game__card');
+        if (!card || locked || card.dataset.open === 'true' || card.dataset.matched === 'true') return;
+
+        showCard(card);
+        if (!firstCard) {
+          firstCard = card;
+          return;
+        }
+
+        plays++;
+        playCounter.textContent = String(plays);
+        const secondCard = card;
+
+        if (firstCard.dataset.pair === secondCard.dataset.pair) {
+          firstCard.dataset.matched = 'true';
+          secondCard.dataset.matched = 'true';
+          firstCard = null;
+          hits++;
+          hitCounter.textContent = String(hits);
+          if (hits === 8) {
+            message.textContent = `Parabéns! Você venceu em ${plays} jogadas.`;
           }
-          if (notBreak >= 100) {
-            break;
-          }
-          notBreak++;
+        } else {
+          locked = true;
+          const previousCard = firstCard;
+          firstCard = null;
+          window.setTimeout(() => {
+            hideCard(previousCard);
+            hideCard(secondCard);
+            locked = false;
+          }, 900);
         }
+      }
 
-        let usedPositions = [];
-        notBreak = 0;
-        while (usedPositions.length < 16) {
-          let position = Math.floor(Math.random() * (16 - 1 + 1)) + 1;
-          if (usedPositions.indexOf(position) == -1) {
-            usedPositions.push(position);
-          }
+      board.addEventListener('click', cardClick);
 
-          if (notBreak >= 100) {
-            break;
-          }
-          notBreak++;
-        }
-
-        if (
-          usedPositions.length < 16
-          || indexesAlreadyUsed.length < 8
-        ) {
-          alert('Não é possível montar o jogo, recarregue a página.');
-          location.reload()
-        }
-
-        let memory = [];
-        for (count = 0; count < 8; count++) {
-          memory.push(
-            [
-              indexesAlreadyUsed[count],
-              usedPositions[count],
-              usedPositions[count+8]
-            ]
-          );
-        }
-
-        for (count = 0; count < 8; count++) {
-          document.getElementById(memory[count][1]).src = memory[count][0] + '.JPG';
-          document.getElementById(memory[count][2]).src = memory[count][0] + '.JPG';
-        }
-
-        let coverImages = document.getElementsByClassName("cover-image");
-        let realImages =  document.getElementsByClassName("real-image");
-        for (let i = 0; i < coverImages.length; i++) {
-          coverImages[i].style.display = 'none';
-          realImages[i].style.display = '';
-        }
-        setTimeout(initialSampling, 5000);
-
-        function showImage(image) {
-          if (currentPlay.length >= 2) {
-            return;
-          }
-
-          document.getElementById(image + "-cover").style.display = 'none';
-          document.getElementById(image).style.display = '';
-
-          currentPlay.push([
-            document.getElementById(image).src,
-            image
-          ]);
-
-          if (currentPlay.length >= 2) {
-            if (currentPlay[0][0] == currentPlay[1][0]) {
-              hits++;
-              currentPlay = [];
-            } else {
-              setTimeout(esconderImagem, 1000);
-            }
-            plays++;
-          }
-
-          document.getElementById('play-counter').textContent = plays;
-          document.getElementById('hit-counter').textContent = hits;
-
-          if (hits >= 8) {
-            alert('Game Over!! ' + plays + ' Jogadas');
-          }
-        }
-
-        function esconderImagem() {
-          document.getElementById(currentPlay[0][1] + "-cover").style.display = '';
-          document.getElementById(currentPlay[0][1]).style.display = 'none';
-          document.getElementById(currentPlay[1][1] + "-cover").style.display = '';
-          document.getElementById(currentPlay[1][1]).style.display = 'none';
-          currentPlay = [];
-        }
-
-        function initialSampling() {
-          let coverImages = document.getElementsByClassName("cover-image");
-          let realImages =  document.getElementsByClassName("real-image");
-
-          for (let i = 0; i < coverImages.length; i++) {
-            coverImages[i].style.display = '';
-            realImages[i].style.display = 'none';
-          }
-        }
-    </script>
-
+      // Exibe as imagens por cinco segundos para a etapa inicial de memorização.
+      window.setTimeout(() => {
+        board.querySelectorAll('.memory-game__card').forEach(hideCard);
+        locked = false;
+        message.textContent = 'Encontre os oito pares.';
+      }, 5000);
+    })();
+  </script>
 </body>
 </html>
